@@ -429,6 +429,78 @@ MenuView {
             arrowControlsAvailable: !root.isSearching
             scrollBarPolicy: root.isSearching ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded
 
+            //! One current item, and a safe triangle for submenus.
+            //! Moving the pointer over an item makes it current (one highlight; the keyboard
+            //! continues from there; a screen reader follows) and opens or closes submenus.
+            //! While the pointer heads from an item toward its open submenu, siblings it
+            //! crosses wait; if it stops on one, that one takes over after a short grace.
+            //! Qt's QMenu does the same ("sloppy" submenus), as do macOS and most web menus.
+            QtObject {
+                id: pointer
+
+                property point last: Qt.point(-1, -1)
+                property var pendingItem: null
+
+                function movedOver(item, x, y) {
+                    const p = Qt.point(x, y)
+                    const headingForSubMenu = root.isSubMenuOpen && !item.subMenuShowed
+                                              && pointer.isHeadingForSubMenu(pointer.last, p)
+                    pointer.last = p
+
+                    if (headingForSubMenu) {
+                        pointer.pendingItem = item
+                        graceTimer.restart()
+                        return
+                    }
+
+                    graceTimer.stop()
+                    pointer.pendingItem = null
+                    pointer.takeOver(item)
+                }
+
+                function takeOver(item) {
+                    // Submenus first: a closing submenu hands navigation back to its owner
+                    // (right for Esc and Left), so the hovered item is made current after.
+                    item.openSubMenuRequested(true)
+                    if (!item.navigation.active) {
+                        item.navigation.requestActiveByInteraction()
+                    }
+                }
+
+                // Is `to` inside the triangle from `from` to the open submenu's near edge?
+                function isHeadingForSubMenu(from, to) {
+                    const subMenu = root.subMenuLoader.menu
+                    const w = subMenu ? subMenu.window : null
+                    if (!w || !root.window || from.x < 0) {
+                        return false
+                    }
+                    const edgeX = w.x >= root.window.x ? w.x : w.x + w.width
+                    return pointer.inTriangle(to, from, Qt.point(edgeX, w.y), Qt.point(edgeX, w.y + w.height))
+                }
+
+                function inTriangle(p, a, b, c) {
+                    const side = (q, r, t) => (q.x - t.x) * (r.y - t.y) - (r.x - t.x) * (q.y - t.y)
+                    const d1 = side(p, a, b)
+                    const d2 = side(p, b, c)
+                    const d3 = side(p, c, a)
+                    const hasNeg = d1 < 0 || d2 < 0 || d3 < 0
+                    const hasPos = d1 > 0 || d2 > 0 || d3 > 0
+                    return !(hasNeg && hasPos)
+                }
+            }
+
+            Timer {
+                id: graceTimer
+                interval: 400 // about Qt's QMenu grace before switching away from a submenu
+                onTriggered: {
+                    const item = pointer.pendingItem
+                    pointer.pendingItem = null
+                    if (item && item.mouseArea.containsMouse) {
+                        pointer.takeOver(item)
+                    }
+                }
+            }
+
             QtObject {
                 id: prv
 
@@ -530,6 +602,10 @@ MenuView {
 
                             root.subMenuLoader.parent = item
                             root.subMenuLoader.open(subMenuItems)
+                        }
+
+                        onPointerMoved: function(screenX, screenY) {
+                            pointer.movedOver(item, screenX, screenY)
                         }
 
                         onCloseSubMenuRequested: {
