@@ -191,6 +191,12 @@ MenuView {
                             root.close(true)
                             root.openNextMenu()
                        }
+                        //! On an item without a submenu, Right does nothing (in a menu bar it
+                        //! moves to the next menu, above). Unhandled, navigation would take it
+                        //! as "next control" and move down, like Down.
+                        if (Boolean(selectedItem) || root.hasSiblingMenus) {
+                            event.accepted = true
+                        }
                         return
                     }
 
