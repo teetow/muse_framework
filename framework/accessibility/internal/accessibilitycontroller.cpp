@@ -308,6 +308,19 @@ void AccessibilityController::announce(const QString& announcement)
         return;
     }
 
+#if defined(Q_OS_WIN)
+    //! Windows: Qt's announcement event, which reaches screen readers as a UI Automation
+    //! notification. The pretend-focus route below makes NVDA read the control it
+    //! pretends to focus: often the first control in the window ("Home, radio button")
+    //! before every announcement.
+    {
+        QAccessibleAnnouncementEvent event(focused.object, announcement);
+        event.setPoliteness(QAccessible::AnnouncementPoliteness::Assertive);
+        sendEvent(&event);
+        return;
+    }
+#endif
+
 #if 0
     // PROPER SOLUTION, but it requires Qt 6.8+ and has these problems:
     // * VoiceOver doesn't interrupt prior speech to say the announcement.
@@ -337,7 +350,13 @@ void AccessibilityController::announce(const QString& announcement)
 
 QString AccessibilityController::announcement() const
 {
+#if defined(Q_OS_WIN)
+    // Sent as an announcement event (see announce()); it doesn't stand in for the
+    // focused item's name.
+    return QString();
+#else
     return m_announcement;
+#endif
 }
 
 const IAccessible* AccessibilityController::accessibleRoot() const
