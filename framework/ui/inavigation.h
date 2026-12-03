@@ -58,7 +58,15 @@ public:
             Escape,
 
             // Internal events
-            AboutActive // sending before activation
+            AboutActive, // sending before activation
+
+            // Like the arrow keys, offered to the active panel and control before the key
+            // moves focus: a control whose role defines the key (a slider: Home = minimum)
+            // accepts it.
+            Home,
+            End,
+            PageUp,
+            PageDown
         };
 
         Type type = Undefined;
