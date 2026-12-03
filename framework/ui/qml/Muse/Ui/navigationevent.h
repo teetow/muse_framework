@@ -48,7 +48,11 @@ public:
         Down,
         Trigger,
         Escape,
-        AboutActive
+        AboutActive,
+        Home,
+        End,
+        PageUp,
+        PageDown
     };
     Q_ENUM(Type)
 
