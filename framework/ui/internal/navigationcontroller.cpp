@@ -924,6 +924,15 @@ void NavigationController::goToNextPanel()
         return;
     }
 
+    // A dialog (exclusive section) with a single panel: Tab has no other panel to go
+    // to, so it moves between the panel's controls, as Tab does in any dialog.
+    if (activeSec->type() == INavigationSection::Type::Exclusive
+        && !nextEnabled(activeSec->panels(), activePanel->index())
+        && firstEnabled(activeSec->panels()) == activePanel) {
+        tabWithinPanel(activePanel, true);
+        return;
+    }
+
     saveLastActiveControl(activeSec);
     doDeactivatePanel(activePanel);
 
@@ -969,6 +978,14 @@ void NavigationController::goToPrevPanel()
 
         MYLOG() << "the active section " << activeSec->name() << " has no enabled panels, go to the prev section";
         goToPrevSection(true);
+        return;
+    }
+
+    // Single-panel dialog: Shift+Tab moves back through the panel's controls.
+    if (activeSec->type() == INavigationSection::Type::Exclusive
+        && !prevEnabled(activeSec->panels(), activePanel->index())
+        && lastEnabled(activeSec->panels()) == activePanel) {
+        tabWithinPanel(activePanel, false);
         return;
     }
 
@@ -1378,6 +1395,24 @@ void NavigationController::goToControl(MoveDirection direction, INavigationPanel
     doActivateControl(toControl);
 
     m_navigationChanged.notify();
+}
+
+void NavigationController::tabWithinPanel(INavigationPanel* activePanel, bool forward)
+{
+    // Tab moves like the matching arrow key would, including offering the event to the
+    // panel first: panels react to it (e.g. StandardDialogPanel hands accessibility from
+    // its message to its buttons). Not offered to the control, so a slider or text field
+    // in the dialog can't swallow Tab.
+    const bool vertical = activePanel->direction() == INavigationPanel::Direction::Vertical;
+    INavigation::EventPtr e = Event::make(vertical ? (forward ? Event::Down : Event::Up)
+                                          : (forward ? Event::Right : Event::Left));
+    activePanel->onEvent(e);
+    if (e->accepted) {
+        return;
+    }
+
+    goToControl(vertical ? (forward ? MoveDirection::Down : MoveDirection::Up)
+                : (forward ? MoveDirection::Right : MoveDirection::Left), activePanel);
 }
 
 void NavigationController::doTriggerControl()
