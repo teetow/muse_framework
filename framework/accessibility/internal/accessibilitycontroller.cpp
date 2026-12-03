@@ -161,6 +161,20 @@ void AccessibilityController::init()
         });
 
         dispatcher->postDispatch().onReceive(this, [this, postDispatch](rcommand::Command command) {
+            //! UI navigation (Tab, arrows, Home/End, Page Up/Down, Enter, Esc) is left to the
+            //! screen reader, as it was when these were untitled actions. The command titles
+            //! ("Right", "Next panel") name shortcuts in settings; they aren't speech.
+            //! That includes apps' own navigation commands, named the same way
+            //! (Audacity: command://track-navigation/next-panel hands Tab to navigation/).
+            const std::vector<std::string> segments = command.pathSegments();
+            const std::string scope = segments.empty() ? std::string() : segments.front();
+            const std::string suffix = "-navigation";
+            if (scope == "navigation"
+                || (scope.size() > suffix.size() && scope.compare(scope.size() - suffix.size(), suffix.size(), suffix) == 0)) {
+                postDispatch(QString());
+                return;
+            }
+
             const auto& info = commandsRegister()->commandInfo(command);
             postDispatch(info.title.qTranslatedWithoutMnemonic());
         });
