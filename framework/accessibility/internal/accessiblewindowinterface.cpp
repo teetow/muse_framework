@@ -206,9 +206,11 @@ QAccessible::Role AccessibleWindowInterface::role() const
     return QAccessible::Window;
 }
 
-QString AccessibleWindowInterface::text(QAccessible::Text) const
+QString AccessibleWindowInterface::text(QAccessible::Text textType) const
 {
-    if (!m_window) {
+    //! The title is the window's name only. Returned for every text type, it was also
+    //! its description and accelerator: "Preferences, window, Preferences, Preferences".
+    if (!m_window || textType != QAccessible::Name) {
         return {};
     }
     return m_window->title();
