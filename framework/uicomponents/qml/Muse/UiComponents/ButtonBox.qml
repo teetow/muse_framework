@@ -72,7 +72,7 @@ Container {
     function accentButton() {
         for (var i = 0; i < root.count; i++) {
             var btn = root.itemAt(i) as FlatButton
-            if (btn.accentButton) {
+            if (Boolean(btn) && btn.accentButton) {
                 return btn
             }
         }
@@ -101,7 +101,7 @@ Container {
     function restoreAccessibility() {
         for (var i = 0; i < root.count; i++) {
             var btn = root.itemAt(i) as FlatButton
-            if (!Boolean(btn.navigation)) {
+            if (!Boolean(btn) || !Boolean(btn.navigation)) {
                 continue
             }
 
@@ -237,7 +237,7 @@ Container {
 
             for (var i = root.count - 2; i >= 0; i--) {
                 var button = root.itemAt(i) as FlatButton
-                if (button.buttonId === lastLeftSideButtonType) {
+                if (Boolean(button) && button.buttonId === lastLeftSideButtonType) {
                     break;
                 }
 
@@ -246,6 +246,7 @@ Container {
         }
     }
 
+    //! NOTE The only item in the box that isn't a FlatButton: `itemAt(i) as FlatButton` gives null for it
     Component {
         id: separatorComp
 
