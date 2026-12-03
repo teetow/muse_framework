@@ -125,6 +125,7 @@ private:
     void goToPrevRowControl();
 
     void goToControl(MoveDirection direction, INavigationPanel* activePanel = nullptr);
+    void tabWithinPanel(INavigationPanel* activePanel, bool forward);
 
     void onLeft();
     void onRight();
