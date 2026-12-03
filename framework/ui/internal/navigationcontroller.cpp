@@ -1149,15 +1149,43 @@ void NavigationController::onEscape()
     }
 }
 
+bool NavigationController::offerToPanelAndControl(INavigation::Event::Type type)
+{
+    INavigationPanel* activePanel = this->activePanel();
+    if (!activePanel) {
+        return false;
+    }
+
+    // Same contract as the arrow keys (onUp, onRight, ...): the panel, then the active
+    // control, may take the key before it moves focus.
+    INavigation::EventPtr e = Event::make(type);
+    activePanel->onEvent(e);
+    if (e->accepted) {
+        return true;
+    }
+
+    INavigationControl* activeCtrl = findActive(activePanel->controls());
+    if (activeCtrl) {
+        activeCtrl->onEvent(e);
+    }
+    return e->accepted;
+}
+
 void NavigationController::goToFirstControl()
 {
     MYLOG() << "====";
+    if (offerToPanelAndControl(Event::Home)) {
+        return;
+    }
     goToControl(MoveDirection::First);
 }
 
 void NavigationController::goToLastControl()
 {
     MYLOG() << "====";
+    if (offerToPanelAndControl(Event::End)) {
+        return;
+    }
     goToControl(MoveDirection::Last);
 }
 
@@ -1165,6 +1193,9 @@ void NavigationController::goToNextRowControl()
 {
     TRACEFUNC;
     MYLOG() << "====";
+    if (offerToPanelAndControl(Event::PageDown)) {
+        return;
+    }
     INavigationPanel* activePanel = this->activePanel();
     if (!activePanel) {
         return;
@@ -1198,6 +1229,9 @@ void NavigationController::goToPrevRowControl()
 {
     TRACEFUNC;
     MYLOG() << "====";
+    if (offerToPanelAndControl(Event::PageUp)) {
+        return;
+    }
     INavigationPanel* activePanel = this->activePanel();
     if (!activePanel) {
         return;

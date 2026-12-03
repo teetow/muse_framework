@@ -120,6 +120,9 @@ private:
     void goToPrevPanel();
 
     void goToFirstControl();
+    //! Offer a key to the active panel, then the active control, before it moves focus,
+    //! as the arrow keys do. Returns true if one of them accepted it.
+    bool offerToPanelAndControl(INavigation::Event::Type type);
     void goToLastControl();
     void goToNextRowControl();
     void goToPrevRowControl();
