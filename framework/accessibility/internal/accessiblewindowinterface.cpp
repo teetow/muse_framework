@@ -100,6 +100,17 @@ QRect AccessibleWindowInterface::rect() const
 
 QAccessibleInterface* AccessibleWindowInterface::parent() const
 {
+    //! A popup (menu, dropdown, tooltip) is part of the window that opened it, as on
+    //! every platform, not a window of the application in its own right. Reported as a
+    //! child of the application, Qt presents it to Windows UI Automation as a top-level
+    //! window, named after the application when it has no title: screen readers said
+    //! "Audacity4Development, window" on every menu and submenu.
+    const Qt::WindowType type = m_window ? m_window->type() : Qt::Widget;
+    const bool isPopup = type == Qt::Popup || type == Qt::Tool || type == Qt::ToolTip;
+    if (isPopup && m_window->transientParent()) {
+        return QAccessible::queryAccessibleInterface(m_window->transientParent());
+    }
+
     auto appRoot = muse::modularity::globalIoc()->resolve<IAccessibleAppRootObject>("accessibility");
     if (!appRoot) {
         return nullptr;
