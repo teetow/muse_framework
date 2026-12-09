@@ -555,7 +555,13 @@ void AbstractMenuModel::updateShortcutsAll()
 
 void AbstractMenuModel::updateShortcuts(MenuItem* item)
 {
-    std::vector<std::string> shortcuts = commandShortcutsRegister()->shortcut(item->command()).sequences;
+    //! A parameterised item (e.g. a recent file: "open" + its path) is not the bare
+    //! command, so it doesn't get the bare command's shortcut. Otherwise every recent
+    //! file showed, and was announced with, Open's Ctrl+O.
+    std::vector<std::string> shortcuts;
+    if (item->params().empty()) {
+        shortcuts = commandShortcutsRegister()->shortcut(item->command()).sequences;
+    }
     item->setShortcuts(shortcuts);
 
     for (MenuItem* subItem : item->subitems()) {
