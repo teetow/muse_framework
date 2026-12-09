@@ -234,10 +234,15 @@ ListItemBlank {
         }
     }
 
-    onHovered: function(isHovered, mouseX, mouseY) {
-        if (isHovered) {
-            root.openSubMenuRequested(true)
-        }
+    //! The pointer moved over this item (screen coordinates). The menu decides what that
+    //! does (StyledMenu: make it current, open or close submenus, unless the pointer is
+    //! heading for an open submenu). Only movement counts: an item that appears under a
+    //! resting pointer, e.g. a menu opened from the keyboard, doesn't take over.
+    signal pointerMoved(real screenX, real screenY)
+
+    mouseArea.onPositionChanged: function(mouse) {
+        const p = root.mouseArea.mapToGlobal(mouse.x, mouse.y)
+        root.pointerMoved(p.x, p.y)
     }
 
     onClicked: {
