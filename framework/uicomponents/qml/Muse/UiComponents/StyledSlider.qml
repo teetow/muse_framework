@@ -28,6 +28,20 @@ import Muse.UiComponents
 Slider {
     id: root
 
+    // The step increase()/decrease() use: stepSize, or 0.1 when it isn't set.
+    function effectiveStep() {
+        return root.stepSize > 0 ? root.stepSize : 0.1
+    }
+
+    // Whole steps through increase()/decrease(), which keep a binding on value
+    // (assigning value would break it), then reported like a drag.
+    function stepBy(steps) {
+        for (var i = 0; i < Math.abs(steps); ++i) {
+            steps > 0 ? root.increase() : root.decrease()
+        }
+        root.moved()
+    }
+
     property bool fillBackground: true
 
     property alias navigation: navCtrl
@@ -72,6 +86,22 @@ Slider {
             case NavigationEvent.Up:
                 root.increase()
                 root.moved()
+                event.accepted = true
+                break;
+            case NavigationEvent.PageUp:
+                root.stepBy(10)
+                event.accepted = true
+                break;
+            case NavigationEvent.PageDown:
+                root.stepBy(-10)
+                event.accepted = true
+                break;
+            case NavigationEvent.Home:
+                root.stepBy(-Math.ceil((root.value - root.from) / root.effectiveStep()))
+                event.accepted = true
+                break;
+            case NavigationEvent.End:
+                root.stepBy(Math.ceil((root.to - root.value) / root.effectiveStep()))
                 event.accepted = true
                 break;
             }
