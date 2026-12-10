@@ -36,7 +36,10 @@
 #include "accessiblewindowinterface.h"
 #include "iqaccessibleinterfaceregister.h"
 
+#include "muse_framework_config.h"
+
 #include "global/async/async.h"
+#include "global/translation.h"
 #include "log.h"
 
 // #define MUSE_MODULE_ACCESSIBILITY_TRACE
@@ -152,17 +155,44 @@ void AccessibilityController::init()
             return;     // Let the screen reader decide what to say.
         }
 
+#ifdef MUSE_MODULE_ACCESSIBILITY_ANNOUNCE_COMMAND_TITLES
         announce(title);     // Say the name of the action we just performed.
+#else
+        //! The app turned this off: a command's title names it in menus and settings, and read
+        //! after every key press ("Cancel", "Stop", "Seek") it is noise. Toggles still say their
+        //! new state ("Loop playback, on", below); any other command that needs to be heard
+        //! announces its result itself, which this hook leaves alone.
+        Q_UNUSED(title);
+#endif
     };
 
     if (auto dispatcher = commandDispatcher()) {
-        dispatcher->preDispatch().onReceive(this, [preDispatch](rcommand::Command, bool*) {
+        dispatcher->preDispatch().onReceive(this, [this, preDispatch](rcommand::Command command, bool*) {
             preDispatch();
+            watchToggle(command);
         });
 
         dispatcher->postDispatch().onReceive(this, [this, postDispatch](rcommand::Command command) {
             const auto& info = commandsRegister()->commandInfo(command);
             postDispatch(info.title.qTranslatedWithoutMnemonic());
+        });
+    }
+
+    //! A toggle's title ("Loop playback") doesn't say which way it went, so when a toggle
+    //! command changes its state, say the new state. Its state can change after the command
+    //! returns, so this follows the state, not the command.
+    if (auto state = commandsState()) {
+        state->commandStateChanged().onReceive(this, [this](const rcommand::Command& command, const rcommand::CommandState& newState) {
+            if (!m_toggleCommand.isValid() || !(command == m_toggleCommand) || newState.checked == m_toggleChecked) {
+                return;
+            }
+
+            m_toggleCommand = rcommand::Command();
+            announce(newState.checked
+                     //: Said after a command that turns something on, e.g. "Loop playback, on"
+                     ? qtrc("accessibility", "%1, on").arg(m_toggleTitle)
+                     //: Said after a command that turns something off, e.g. "Loop playback, off"
+                     : qtrc("accessibility", "%1, off").arg(m_toggleTitle));
         });
     }
 
@@ -291,6 +321,20 @@ bool AccessibilityController::isReg(IAccessible* item) const
 
 // For standard events, see https://doc.qt.io/qt-6/qaccessible.html#Event-enum
 // and classes that inherit from https://doc.qt.io/qt-6/qaccessibleevent.html
+
+void AccessibilityController::watchToggle(const rcommand::Command& command)
+{
+    m_toggleCommand = rcommand::Command();
+
+    const rcommand::CommandInfo& info = commandsRegister()->commandInfo(command);
+    if (info.decoration.checkable != rcommand::Checkable::Yes || !info.inputSchema.args.empty() || !commandsState()) {
+        return; // Not a toggle; or one that takes parameters, which picks one of several options.
+    }
+
+    m_toggleCommand = command;
+    m_toggleTitle = info.title.qTranslatedWithoutMnemonic();
+    m_toggleChecked = commandsState()->commandState(command).checked;
+}
 
 void AccessibilityController::announce(const QString& announcement)
 {
