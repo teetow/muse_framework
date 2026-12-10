@@ -107,7 +107,16 @@ QWindow* AccessibleItem::accessibleWindow() const
         return nullptr;
     }
 
-    return visualItem->window();
+    //! A window embedded in another one (a WindowContainer, like the button row of
+    //! Audacity's effect dialogs) isn't a window to the user. Report the window it sits in,
+    //! or the screen reader is told the control is in an untitled top-level window and
+    //! reads that window's name, which Windows makes up from the app's name.
+    QWindow* window = visualItem->window();
+    while (window && window->parent()) {
+        window = window->parent();
+    }
+
+    return window;
 }
 
 muse::modularity::ContextPtr AccessibleItem::iocContext() const
