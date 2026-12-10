@@ -36,6 +36,7 @@ endmacro()
 # Modules framework (alphabetical order please)
 declare_muse_module_opt(ACCESSIBILITY ON)
 option(MUSE_MODULE_ACCESSIBILITY_TRACE "Enable accessibility logging" OFF)
+option(MUSE_MODULE_ACCESSIBILITY_ANNOUNCE_COMMAND_TITLES "Announce a command's title after it runs, if nothing else would be said" ON)
 
 declare_muse_module_opt(ACTIONS ON)
 option(MUSE_MODULE_ACTIONS_SUPPORT "Enable actions support" OFF)

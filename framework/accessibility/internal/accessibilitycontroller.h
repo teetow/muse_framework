@@ -41,6 +41,7 @@
 #include "ui/inavigationcontroller.h"
 #include "rcommand/icommanddispatcher.h"
 #include "rcommand/icommandsregister.h"
+#include "rcommand/icommandsstate.h"
 
 #include "muse_framework_config.h"
 #ifdef MUSE_MODULE_ACTIONS_SUPPORT
@@ -67,6 +68,7 @@ public:
     ContextInject<ui::IMainWindow> mainWindow = { this };
     ContextInject<ui::INavigationController> navigationController = { this };
     ContextInject<rcommand::ICommandDispatcher> commandDispatcher = { this };
+    ContextInject<rcommand::ICommandsState> commandsState = { this };
 
 #ifdef MUSE_MODULE_ACTIONS_SUPPORT
     ContextInject<actions::IActionsDispatcher> actionsDispatcher = { this };
@@ -178,6 +180,7 @@ private:
     void sendEvent(QAccessibleEvent* ev);
 
     void cancelPreviousReading();
+    void watchToggle(const rcommand::Command& command);
     void savePanelAccessibleName(const IAccessible* oldItem, const IAccessible* newItem);
     bool needsRevoicing(const QAccessibleInterface& iface, QAccessible::Event eventType) const;
     void triggerRevoicing(const Item& current);
@@ -199,6 +202,11 @@ private:
 
     IAccessible* m_preDispatchFocus = nullptr;
     QString m_preDispatchName;
+
+    //! A toggle command that just ran, until its state changes: then its new state is said.
+    rcommand::Command m_toggleCommand;
+    QString m_toggleTitle;
+    bool m_toggleChecked = false;
 
     bool m_inited = false;
     bool m_enabled = false;
